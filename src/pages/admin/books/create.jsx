@@ -14,7 +14,7 @@ export default function BookCreate() {
     price: "",
     stock: "",
     genre_id: "",
-    cover_photo: "",
+    cover_photo: null,
     description: "",
   });
 
@@ -35,18 +35,35 @@ export default function BookCreate() {
   }, []);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const { name, value, files } = e.target;
+    if (name === "cover_photo") {
+      setFormData((prev) => ({ ...prev, [name]: files[0] }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const dataToSubmit = new FormData();
+    for (const key in formData) {
+      if (formData[key] !== null && formData[key] !== "") {
+        dataToSubmit.append(key, formData[key]);
+      }
+    }
+
+    // Untuk debugging: lihat data yang akan dikirim
+    for (let pair of dataToSubmit.entries()) {
+      console.log(pair[0] + ", " + pair[1]);
+    }
+
     try {
-      await createBook(formData);
+      await createBook(dataToSubmit);
       console.log("Buku berhasil dibuat!");
       navigate("/admin/books");
     } catch (error) {
-      console.error("Gagal membuat buku:", error);
+      console.error("Gagal membuat buku:", error.message || error);
     }
   };
 
@@ -92,9 +109,13 @@ export default function BookCreate() {
                   value={formData.author_id}
                   onChange={handleChange}
                 >
-                  <option value="" disabled>Select author</option>
-                  {authors.map(author => (
-                    <option key={author.id} value={author.id}>{author.name}</option>
+                  <option value="" disabled>
+                    Select author
+                  </option>
+                  {authors.map((author) => (
+                    <option key={author.id} value={author.id}>
+                      {author.name}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -113,9 +134,13 @@ export default function BookCreate() {
                   value={formData.genre_id}
                   onChange={handleChange}
                 >
-                  <option value="" disabled>Select genre</option>
-                  {genres.map(genre => (
-                    <option key={genre.id} value={genre.id}>{genre.name}</option>
+                  <option value="" disabled>
+                    Select genre
+                  </option>
+                  {genres.map((genre) => (
+                    <option key={genre.id} value={genre.id}>
+                      {genre.name}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -160,16 +185,13 @@ export default function BookCreate() {
                   htmlFor="cover_photo"
                   className="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
                 >
-                  Cover Image URL
+                  Cover Image
                 </label>
                 <input
-                  type="text"
+                  type="file"
                   name="cover_photo"
                   id="cover_photo"
-                  className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-600 focus:border-indigo-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-indigo-500 dark:focus:border-indigo-500"
-                  placeholder="https://example.com/image.jpg"
-                  required
-                  value={formData.cover_photo}
+                  className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400"
                   onChange={handleChange}
                 />
               </div>
@@ -188,8 +210,7 @@ export default function BookCreate() {
                   placeholder="Write a book description here..."
                   value={formData.description}
                   onChange={handleChange}
-                >
-                </textarea>
+                ></textarea>
               </div>
             </div>
             <div className="flex items-center space-x-4">

@@ -8,8 +8,11 @@ export default function GenreCreate() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const dataToSubmit = new FormData();
+    dataToSubmit.append("name", name);
+
     try {
-      await createGenre({ name });
+      await createGenre(dataToSubmit);
       console.log("Genre berhasil dibuat!");
       navigate("/admin/genres");
     } catch (error) {

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react"; // Import useRef
-import { getBooks } from "../../../_services/books";
+import { getBooks, deleteBook } from "../../../_services/books";
 import { Link } from "react-router-dom";
 
 export default function AdminBooks() {
@@ -8,20 +8,29 @@ export default function AdminBooks() {
   const [openDropdown, setOpenDropdown] = useState(null); // State to hold the ID of the currently open dropdown
   const dropdownRefs = useRef({}); // Ref to store a map of dropdown container elements
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const booksData = await getBooks();
-        setBooks(booksData.data || []);
-        console.log("Data buku berhasil dimuat:", booksData);
-      } catch (error) {
-        console.error("Gagal memuat data buku:", error);
-        setBooks([]);
-      }
-    };
+  const fetchData = async () => {
+    try {
+      const booksData = await getBooks();
+      setBooks(booksData.data || []);
+      console.log("Data buku berhasil dimuat:", booksData);
+    } catch (error) {
+      console.error("Gagal memuat data buku:", error);
+      setBooks([]);
+    }
+  };
 
+  useEffect(() => {
     fetchData();
   }, []);
+
+  const handleDelete = async (id) => {
+    try {
+      await deleteBook(id);
+      fetchData();
+    } catch (error) {
+      console.error("Gagal menghapus buku:", error);
+    }
+  };
 
   // Effect for handling clicks outside the dropdowns
   useEffect(() => {
@@ -106,7 +115,7 @@ export default function AdminBooks() {
                     d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
                   />
                 </svg>
-                Add product
+                Add Book
               </Link>
             </div>
           </div>
@@ -154,12 +163,20 @@ export default function AdminBooks() {
                       <td className="px-4 py-3">{book.price}</td>
                       <td className="px-4 py-3">{book.stock}</td>
                       <td className="px-4 py-3">
-                        {book.cover_photo || book.cover}
+                        {book.cover_photo && (
+                          <img
+                            src={`https://akmal-bc.karyakreasi.id/storage/${book.cover_photo}`}
+                            alt={book.title}
+                            className="h-16 w-auto"
+                          />
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {book.genre ? book.genre.name : "N/A"}
                       </td>
-                      <td className="px-4 py-3">{book.author_id}</td>
+                      <td className="px-4 py-3">
+                        {book.author ? book.author.name : "N/A"}
+                      </td>
                       <td className="px-4 py-3 flex items-center justify-end relative">
                         {/* Dropdown container with ref */}
                         <div
@@ -196,19 +213,19 @@ export default function AdminBooks() {
                             >
                               <li>
                                 <Link
-                                  to="#"
+                                  to={`/admin/books/edit/${book.id}`}
                                   className="block py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
                                 >
                                   Edit
                                 </Link>
                               </li>
                               <li>
-                                <Link
-                                  to="#"
-                                  className="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-200 dark:hover:text-white"
+                                <button
+                                  onClick={() => handleDelete(book.id)}
+                                  className="block w-full text-left py-2 px-4 text-sm text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-200 dark:hover:text-white"
                                 >
                                   Delete
-                                </Link>
+                                </button>
                               </li>
                             </ul>
                           </div>

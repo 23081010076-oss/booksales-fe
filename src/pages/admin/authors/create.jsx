@@ -8,9 +8,12 @@ export default function AuthorCreate() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const dataToSubmit = new FormData();
+    dataToSubmit.append("name", name);
+
     try {
-      await createAuthor({ name });
-      console.log("Author berhasil dibuat!");
+      await createAuthor(dataToSubmit);
+      console.log("Author berhasil dibuat!", dataToSubmit);
       navigate("/admin/authors");
     } catch (error) {
       console.error("Gagal membuat author:", error);

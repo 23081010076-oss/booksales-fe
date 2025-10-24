@@ -1,23 +1,56 @@
-import { useEffect, useState } from "react";
-import { getAuthors } from "../../../_services/authors";
+import { useEffect, useState, useRef } from "react";
+import { getAuthors, deleteAuthor } from "../../../_services/authors";
 import { Link } from "react-router-dom";
 
 export default function AdminAuthors() {
   const [authors, setAuthors] = useState([]);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const dropdownRefs = useRef({});
+
+  const fetchData = async () => {
+    try {
+      const authorsData = await getAuthors();
+      setAuthors(authorsData.data || []);
+    } catch (error) {
+      console.error("Gagal memuat data author:", error);
+      setAuthors([]);
+    }
+  };
 
   useEffect(() => {
-    const fetchData = async () => {
+    fetchData();
+  }, []);
+
+  const handleDelete = async (id) => {
+    if (window.confirm("Are you sure you want to delete this author?")) {
       try {
-        const authorsData = await getAuthors();
-        setAuthors(authorsData.data || []);
+        await deleteAuthor(id);
+        fetchData(); // Refresh data
       } catch (error) {
-        console.error("Gagal memuat data author:", error);
-        setAuthors([]);
+        console.error("Gagal menghapus author:", error);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (openDropdown) {
+        const currentDropdownRef = dropdownRefs.current[openDropdown];
+        if (currentDropdownRef && !currentDropdownRef.contains(event.target)) {
+          setOpenDropdown(null);
+        }
       }
     };
 
-    fetchData();
-  }, []);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [openDropdown]);
+
+  const toggleDropdown = (id) => {
+    setOpenDropdown(openDropdown === id ? null : id);
+  };
 
   return (
     <>
@@ -25,7 +58,9 @@ export default function AdminAuthors() {
         <div className="bg-white dark:bg-gray-800 relative shadow-md sm:rounded-lg overflow-hidden">
           <div className="flex flex-col md:flex-row items-center justify-between space-y-3 md:space-y-0 md:space-x-4 p-4">
             <div className="w-full md:w-1/2">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white">Manage Authors</h2>
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                Manage Authors
+              </h2>
             </div>
             <div className="w-full md:w-auto flex flex-col md:flex-row space-y-2 md:space-y-0 items-stretch md:items-center justify-end md:space-x-3 flex-shrink-0">
               <Link
@@ -79,7 +114,50 @@ export default function AdminAuthors() {
                       </th>
                       <td className="px-4 py-3">{author.name}</td>
                       <td className="px-4 py-3 flex items-center justify-end">
-                        {/* Actions can be added here later */}
+                        <div
+                          ref={(el) => (dropdownRefs.current[author.id] = el)}
+                          className="relative"
+                        >
+                          <button
+                            onClick={() => toggleDropdown(author.id)}
+                            className="inline-flex items-center p-0.5 text-sm font-medium text-center text-gray-500 hover:text-gray-800 rounded-lg focus:outline-none dark:text-gray-400 dark:hover:text-gray-100"
+                            type="button"
+                          >
+                            <svg
+                              className="w-5 h-5"
+                              aria-hidden="true"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
+                            </svg>
+                          </button>
+                          <div
+                            className={`${
+                              openDropdown === author.id ? "block" : "hidden"
+                            } absolute right-0 mt-2 z-10 w-44 bg-white rounded divide-y divide-gray-100 shadow dark:bg-gray-700 dark:divide-gray-600`}
+                          >
+                            <ul className="py-1 text-sm text-gray-700 dark:text-gray-200">
+                              <li>
+                                <Link
+                                  to={`/admin/authors/edit/${author.id}`}
+                                  className="block py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
+                                >
+                                  Edit
+                                </Link>
+                              </li>
+                              <li>
+                                <button
+                                  onClick={() => handleDelete(author.id)}
+                                  className="block w-full text-left py-2 px-4 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-red-500 dark:hover:text-white"
+                                >
+                                  Delete
+                                </button>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   ))
