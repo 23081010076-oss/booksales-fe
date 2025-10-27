@@ -1,5 +1,6 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
+import { initFlowbite } from "flowbite";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ export default function AdminLayout() {
 
   const handleSignOut = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("user");
     navigate("/login");
   };
   return (

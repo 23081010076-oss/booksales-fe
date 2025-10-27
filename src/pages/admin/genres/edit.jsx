@@ -6,15 +6,21 @@ export default function GenreEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [name, setName] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
+      setIsLoading(true);
       try {
         const genreData = await getGenreById(id);
-        setName(genreData.data.name);
+        const genreDetails = genreData.data || genreData;
+        setName(genreDetails.name || "");
       } catch (error) {
         console.error("Gagal memuat data genre:", error);
+        setError("Gagal memuat data genre. Silakan coba lagi.");
       }
+      setIsLoading(false);
     };
     fetchData();
   }, [id]);
@@ -22,15 +28,19 @@ export default function GenreEdit() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const dataToSubmit = new FormData();
+    setError(null);
+    setIsLoading(true);
     dataToSubmit.append("name", name);
     dataToSubmit.append("_method", "PUT"); // Method spoofing
 
     try {
       await updateGenre(id, dataToSubmit);
-      console.log("Genre berhasil diupdate!");
       navigate("/admin/genres");
     } catch (error) {
       console.error("Gagal mengupdate genre:", error);
+      setError(error.message || "Gagal mengupdate genre.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -41,6 +51,15 @@ export default function GenreEdit() {
           <h2 className="mb-4 text-xl font-bold text-gray-900 dark:text-white">
             Edit Genre
           </h2>
+          {isLoading && <p>Loading...</p>}
+          {error && (
+            <div
+              className="p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 dark:bg-gray-800 dark:text-red-400"
+              role="alert"
+            >
+              <span className="font-medium">Error!</span> {error}
+            </div>
+          )}
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 mb-4 sm:grid-cols-2 sm:gap-6 sm:mb-5">
               <div className="sm:col-span-2">
@@ -66,8 +85,9 @@ export default function GenreEdit() {
               <button
                 type="submit"
                 className="text-white bg-indigo-700 hover:bg-indigo-800 focus:ring-4 focus:outline-none focus:ring-indigo-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-indigo-600 dark:hover:bg-indigo-700 dark:focus:ring-indigo-800"
+                disabled={isLoading}
               >
-                Update Genre
+                {isLoading ? "Updating..." : "Update Genre"}
               </button>
             </div>
           </form>

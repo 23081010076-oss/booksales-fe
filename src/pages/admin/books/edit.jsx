@@ -14,11 +14,14 @@ export default function BookEdit() {
     author_id: "",
     price: "",
     stock: "",
-    genre_id: "",
+    genre_ids: [],
     cover_photo: null,
     description: "",
   });
   const [currentCover, setCurrentCover] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -28,31 +31,53 @@ export default function BookEdit() {
           getGenres(),
           getAuthors(),
         ]);
-        // Pisahkan data file dari data teks
-        const { cover_photo, ...rest } = bookData.data;
-        setFormData(rest);
-        setCurrentCover(
-          cover_photo
-            ? `https://akmal-bc.karyakreasi.id/storage/${cover_photo}`
-            : null
-        );
-        setGenres(genresData.data || []);
-        setAuthors(authorsData.data || []);
+
+        const bookDetails = bookData.data || bookData;
+        const { cover_url, genres: bookGenres, ...rest } = bookDetails;
+
+        setFormData({
+          title: rest.title || "",
+          author_id: rest.author_id || "",
+          price: rest.price || "",
+          stock: rest.stock || "",
+          description: rest.description || "",
+          genre_ids: bookGenres ? bookGenres.map((g) => g.id.toString()) : [],
+          cover_photo: null,
+        });
+
+        if (cover_url) {
+          setCurrentCover(cover_url);
+        }
+
+        setGenres(genresData.data || genresData || []);
+        setAuthors(authorsData.data || authorsData || []);
       } catch (error) {
         console.error("Gagal memuat data untuk form:", error);
+        setError("Gagal memuat data buku. Silakan muat ulang halaman.");
       }
     };
     fetchData();
   }, [id]);
 
   const handleChange = (e) => {
-    const { name, value, files } = e.target;
+    const { name, value, files, type, checked } = e.target;
     if (name === "cover_photo") {
-      setFormData((prev) => ({ ...prev, [name]: files[0] }));
-      // Buat URL preview untuk gambar baru
-      if (files[0]) {
-        setCurrentCover(URL.createObjectURL(files[0]));
+      const file = files[0];
+      setFormData((prev) => ({ ...prev, [name]: file }));
+      if (file) {
+        setPreview(URL.createObjectURL(file));
+      } else {
+        setPreview(null);
       }
+    } else if (type === "checkbox" && name === "genre_ids") {
+      // 'value' dari checkbox adalah string, jadi kita tidak perlu konversi
+      // tapi kita pastikan perbandingannya konsisten
+      setFormData((prev) => ({
+        ...prev,
+        genre_ids: checked
+          ? [...prev.genre_ids, value]
+          : prev.genre_ids.filter((id) => id !== value),
+      }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
     }
@@ -60,21 +85,42 @@ export default function BookEdit() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError(null);
+    setIsLoading(true);
+
     const dataToSubmit = new FormData();
+
     for (const key in formData) {
-      // Hanya kirim field yang diisi, kecuali cover_photo yang bisa null
+      if (key === "genre_ids" || (key === "cover_photo" && !formData[key]))
+        continue;
       if (formData[key] !== null && formData[key] !== "") {
         dataToSubmit.append(key, formData[key]);
       }
     }
+
+    formData.genre_ids.forEach((id) => dataToSubmit.append("genre_ids[]", id));
     dataToSubmit.append("_method", "PUT"); // Method spoofing untuk Laravel
 
     try {
       await updateBook(id, dataToSubmit);
-      console.log("Buku berhasil diupdate!");
       navigate("/admin/books");
     } catch (error) {
-      console.error("Gagal mengupdate buku:", error);
+      console.error("Gagal mengupdate buku:", error.response?.data || error);
+      let errorMessage = "Gagal mengupdate buku. Silakan coba lagi.";
+      if (error.response && error.response.data) {
+        if (error.response.data.errors) {
+          // Menangani error validasi dari Laravel
+          errorMessage = Object.values(error.response.data.errors)
+            .flat()
+            .join(" ");
+        } else if (error.response.data.message) {
+          // Menangani pesan error umum dari backend
+          errorMessage = error.response.data.message;
+        }
+      }
+      setError(errorMessage);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -85,6 +131,15 @@ export default function BookEdit() {
           <h2 className="mb-4 text-xl font-bold text-gray-900 dark:text-white">
             Edit Book
           </h2>
+          {error && (
+            <div
+              className="p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 dark:bg-gray-800 dark:text-red-400"
+              role="alert"
+            >
+              <span className="font-medium">Error!</span> {error}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 mb-4 sm:grid-cols-2 sm:gap-6 sm:mb-5">
               <div className="sm:col-span-2">
@@ -100,7 +155,6 @@ export default function BookEdit() {
                   id="title"
                   className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-600 focus:border-indigo-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-indigo-500 dark:focus:border-indigo-500"
                   placeholder="Type book title"
-                  required
                   value={formData.title}
                   onChange={handleChange}
                 />
@@ -116,7 +170,6 @@ export default function BookEdit() {
                   id="author_id"
                   name="author_id"
                   className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-indigo-500 dark:focus:border-indigo-500"
-                  required
                   value={formData.author_id}
                   onChange={handleChange}
                 >
@@ -132,28 +185,34 @@ export default function BookEdit() {
               </div>
               <div>
                 <label
-                  htmlFor="genre_id"
+                  htmlFor="genre_ids"
                   className="block mb-2 text-sm font-medium text-gray-900 dark:text-white"
                 >
                   Genre
                 </label>
-                <select
-                  id="genre_id"
-                  name="genre_id"
-                  className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-indigo-500 dark:focus:border-indigo-500"
-                  required
-                  value={formData.genre_id}
-                  onChange={handleChange}
-                >
-                  <option value="" disabled>
-                    Select genre
-                  </option>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {genres.map((genre) => (
-                    <option key={genre.id} value={genre.id}>
-                      {genre.name}
-                    </option>
+                    <div key={genre.id} className="flex items-center">
+                      <input
+                        id={`genre-${genre.id}`}
+                        type="checkbox"
+                        name="genre_ids"
+                        value={genre.id}
+                        checked={formData.genre_ids.includes(
+                          genre.id.toString()
+                        )}
+                        onChange={handleChange}
+                        className="w-4 h-4 text-indigo-600 bg-gray-100 border-gray-300 rounded focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                      />
+                      <label
+                        htmlFor={`genre-${genre.id}`}
+                        className="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300"
+                      >
+                        {genre.name}
+                      </label>
+                    </div>
                   ))}
-                </select>
+                </div>
               </div>
               <div className="w-full">
                 <label
@@ -168,7 +227,6 @@ export default function BookEdit() {
                   id="price"
                   className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-600 focus:border-indigo-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-indigo-500 dark:focus:border-indigo-500"
                   placeholder="299"
-                  required
                   value={formData.price}
                   onChange={handleChange}
                 />
@@ -186,7 +244,6 @@ export default function BookEdit() {
                   id="stock"
                   className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-600 focus:border-indigo-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-indigo-500 dark:focus:border-indigo-500"
                   placeholder="150"
-                  required
                   value={formData.stock}
                   onChange={handleChange}
                 />
@@ -198,12 +255,20 @@ export default function BookEdit() {
                 >
                   Cover Image
                 </label>
-                {currentCover && (
+                {preview ? (
                   <img
-                    src={currentCover}
-                    alt="Current cover"
-                    className="w-32 h-auto mb-2"
+                    src={preview}
+                    alt="New cover preview"
+                    className="w-32 h-auto mb-2 rounded-lg"
                   />
+                ) : (
+                  currentCover && (
+                    <img
+                      src={currentCover}
+                      alt="Current cover"
+                      className="w-32 h-auto mb-2 rounded-lg"
+                    />
+                  )
                 )}
                 <input
                   type="file"
@@ -238,8 +303,9 @@ export default function BookEdit() {
               <button
                 type="submit"
                 className="text-white bg-indigo-700 hover:bg-indigo-800 focus:ring-4 focus:outline-none focus:ring-indigo-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-indigo-600 dark:hover:bg-indigo-700 dark:focus:ring-indigo-800"
+                disabled={isLoading}
               >
-                Update Book
+                {isLoading ? "Updating..." : "Update Book"}
               </button>
             </div>
           </form>

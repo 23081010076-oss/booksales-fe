@@ -49,9 +49,10 @@ export default function Books() {
                         <img
                           className="mx-auto h-full object-contain"
                           src={
-                            book.cover_photo
-                              ? `https://akmal-bc.karyakreasi.id/storage/${book.cover_photo}`
-                              : "https://via.placeholder.com/400x600?text=No+Image"
+                            book.cover_url ||
+                            (book.cover_photo
+                              ? `http://127.0.0.1:8000/storage/${book.cover_photo}`
+                              : "https://via.placeholder.com/400x600?text=No+Image")
                           }
                           alt={book.title}
                         />
@@ -65,18 +66,30 @@ export default function Books() {
                         {book.title}
                       </Link>
                       <p className="text-sm text-gray-600 mt-1 dark:text-gray-400">
-                        by {book.author ? book.author.name : "Unknown Author"}
+                        by {book.author?.name || "Unknown Author"}
                       </p>
+                      {book.genres && book.genres.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {book.genres.slice(0, 2).map((genre) => (
+                            <span
+                              key={genre.id}
+                              className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded dark:bg-gray-700 dark:text-gray-300"
+                            >
+                              {genre.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <div className="mt-auto pt-4 flex items-center justify-between gap-4">
                         <p className="text-2xl font-extrabold leading-tight text-gray-900 dark:text-white">
                           Rp {new Intl.NumberFormat("id-ID").format(book.price)}
                         </p>
-                        <button
-                          type="button"
+                        <Link
+                          to={`/books/${book.id}`}
                           className="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-800 focus:outline-none focus:ring-4 focus:ring-indigo-300 dark:bg-indigo-600 dark:hover:bg-indigo-700 dark:focus:ring-indigo-800"
                         >
-                          Beli
-                        </button>
+                          Show
+                        </Link>
                       </div>
                     </div>
                   </div>

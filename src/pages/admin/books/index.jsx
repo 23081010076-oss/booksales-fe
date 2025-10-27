@@ -165,14 +165,19 @@ export default function AdminBooks() {
                       <td className="px-4 py-3">
                         {book.cover_photo && (
                           <img
-                            src={`https://akmal-bc.karyakreasi.id/storage/${book.cover_photo}`}
+                            src={
+                              book.cover_url ||
+                              `http://127.0.0.1:8000/storage/${book.cover_photo}`
+                            }
                             alt={book.title}
                             className="h-16 w-auto"
                           />
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        {book.genre ? book.genre.name : "N/A"}
+                        {book.genres && book.genres.length > 0
+                          ? book.genres.map((g) => g.name).join(", ")
+                          : "N/A"}
                       </td>
                       <td className="px-4 py-3">
                         {book.author ? book.author.name : "N/A"}
@@ -213,7 +218,7 @@ export default function AdminBooks() {
                             >
                               <li>
                                 <Link
-                                  to={`/admin/books/edit/${book.id}`}
+                                  to={`/admin/books/${book.id}/edit`}
                                   className="block py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
                                 >
                                   Edit

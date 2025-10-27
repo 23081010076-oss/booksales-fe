@@ -6,7 +6,7 @@ export const getBooks = async () => {
 };
 
 export const getBookById = async (id) => {
-  const { data } = await API.get(`/books/${id}`);
+  const { data } = await PublicAPI.get(`/books/${id}`);
   return data;
 };
 
