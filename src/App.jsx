@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./contexts/AuthContext";
 import Home from "./pages/public";
 import PublicLayout from "./layouts/public";
 import Books from "./pages/public/books";
@@ -23,55 +24,58 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
-    <>
+    <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Navigate to="/login" replace />} />
-
+          {/* Public Routes - Accessible by everyone */}
           <Route element={<PublicLayout />}>
             <Route index element={<Home />} />
-            <Route path="books" element={<Books />} /> {/* Daftar semua buku */}
-            <Route path="books/:id" element={<ShowBook />} />{" "}
-            {/* Detail satu buku */}
+            <Route path="books" element={<Books />} />
+            <Route path="books/:id" element={<ShowBook />} />
           </Route>
 
-          {/* auth */}
+          {/* Auth Routes - Hanya untuk yang belum login */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {/* admin */}
+          {/* Admin Routes - Hanya untuk role: admin */}
           <Route
             path="/admin"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={["admin", "administrator"]}>
                 <AdminLayout />
               </ProtectedRoute>
             }
           >
             <Route index element={<Dashboard />} />
 
+            {/* Books Management */}
             <Route path="books">
               <Route index element={<AdminBooks />} />
               <Route path="create" element={<BookCreate />} />
               <Route path=":id/edit" element={<BookEdit />} />
             </Route>
 
+            {/* Genres Management */}
             <Route path="genres">
               <Route index element={<AdminGenres />} />
               <Route path="create" element={<GenreCreate />} />
               <Route path=":id/edit" element={<GenreEdit />} />
             </Route>
 
+            {/* Authors Management */}
             <Route path="authors">
               <Route index element={<AdminAuthors />} />
               <Route path="create" element={<AuthorCreate />} />
               <Route path=":id/edit" element={<AuthorEdit />} />
             </Route>
 
+            {/* Transactions Management */}
             <Route path="transactions">
               <Route index element={<AdminTransactions />} />
             </Route>
 
+            {/* Users Management */}
             <Route path="users">
               <Route index element={<AdminUsers />} />
               <Route path="create" element={<UserCreate />} />
@@ -82,7 +86,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </BrowserRouter>
-    </>
+    </AuthProvider>
   );
 }
 

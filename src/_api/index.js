@@ -26,4 +26,31 @@ API.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Interceptor untuk response - handle JWT errors
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // Cek jika error adalah JWT token invalid/expired
+    if (error.response?.status === 401) {
+      // Clear token dan redirect ke login
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+
+      // Redirect ke login jika belum di halaman login
+      if (!window.location.pathname.includes("/login")) {
+        window.location.href = "/login";
+      }
+    }
+
+    // Jika error message adalah "Wrong number of segments" (JWT error)
+    if (error.message === "Wrong number of segments") {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.href = "/login";
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 export default API;

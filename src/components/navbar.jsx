@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { initFlowbite } from "flowbite";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function Navbar() {
+  const { user, isAdmin } = useAuth();
+
+  useEffect(() => {
+    initFlowbite();
+  }, []);
+
   return (
     <>
       <header>
@@ -12,10 +19,10 @@ export default function Navbar() {
               <img
                 src="https://flowbite.com/docs/images/logo.svg"
                 className="mr-3 h-6 sm:h-9"
-                alt="Flowbite Logo"
+                alt="Logo"
               />
               <span className="self-center text-xl font-semibold whitespace-nowrap dark:text-white">
-                Flowbite
+                BookSales
               </span>
             </Link>
             <div className="flex items-center lg:order-2">
@@ -26,12 +33,11 @@ export default function Navbar() {
               id="mobile-menu-2"
             >
               <ul className="flex flex-col mt-4 font-medium lg:flex-row lg:space-x-8 lg:mt-0 lg:pl-8">
-                {" "}
-                {/* Added lg:pl-8 for left padding on large screens */}
+                {/* Menu untuk semua user */}
                 <li>
                   <Link
                     to="/"
-                    className="block py-2 pr-4 pl-3 text-gray-700 border-b border-gray-100 hover:bg-gray-50rounded bg-indigo-700 lg:bg-transparent lg:text-indigo-700 lg:p-0 dark:text-white"
+                    className="block py-2 pr-4 pl-3 text-gray-700 border-b border-gray-100 hover:bg-gray-50 lg:bg-transparent lg:hover:text-indigo-700 lg:p-0 dark:text-white lg:dark:hover:text-indigo-400"
                     aria-current="page"
                   >
                     Home
@@ -61,6 +67,20 @@ export default function Navbar() {
                     Layanan
                   </Link>
                 </li>
+
+                {/* Menu khusus Admin */}
+                {user && isAdmin() && (
+                  <>
+                    <li>
+                      <Link
+                        to="/admin"
+                        className="block py-2 pr-4 pl-3 text-indigo-700 border-b border-gray-100 hover:bg-gray-50 lg:hover:bg-transparent lg:border-0 lg:hover:text-indigo-800 lg:p-0 dark:text-indigo-400 lg:dark:hover:text-indigo-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent dark:border-gray-700 font-semibold"
+                      >
+                        Dashboard Admin
+                      </Link>
+                    </li>
+                  </>
+                )}
               </ul>
             </div>
           </div>
@@ -71,20 +91,11 @@ export default function Navbar() {
 }
 
 function AuthSection() {
+  const { user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    setUser(storedUser ? JSON.parse(storedUser) : null);
-    initFlowbite();
-  }, [location]);
 
   const handleSignOut = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setUser(null);
+    logout();
     navigate("/login");
   };
 
@@ -92,9 +103,34 @@ function AuthSection() {
     <div className="flex items-center lg:order-2">
       {user ? (
         <div className="flex items-center space-x-4">
-          <span className="text-sm font-medium text-gray-500 dark:text-gray-400 capitalize">
-            {user.role}
-          </span>
+          {/* Display user info */}
+          <div className="flex items-center space-x-2">
+            <div className="flex items-center justify-center w-8 h-8 bg-indigo-600 rounded-full">
+              <span className="text-sm font-semibold text-white">
+                {user.name?.charAt(0).toUpperCase() || "U"}
+              </span>
+            </div>
+            <div className="hidden md:block">
+              <p className="text-sm font-medium text-gray-900 dark:text-white">
+                {user.name}
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">
+                {user.role}
+              </p>
+            </div>
+          </div>
+
+          {/* Admin Dashboard Button - hanya muncul untuk admin */}
+          {isAdmin() && (
+            <Link
+              to="/admin"
+              className="text-gray-800 dark:text-white hover:bg-gray-50 focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-4 lg:px-5 py-2 lg:py-2.5 dark:hover:bg-gray-700 focus:outline-none dark:focus:ring-gray-800"
+            >
+              Dashboard
+            </Link>
+          )}
+
+          {/* Logout Button */}
           <button
             onClick={handleSignOut}
             className="text-white bg-indigo-700 hover:bg-indigo-800 focus:ring-4 focus:ring-indigo-300 font-medium rounded-lg text-sm px-4 lg:px-5 py-2 lg:py-2.5 dark:bg-indigo-600 dark:hover:bg-indigo-700 focus:outline-none dark:focus:ring-indigo-800"

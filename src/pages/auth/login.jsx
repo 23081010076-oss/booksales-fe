@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { login } from "../../_services/auth";
+import { useAuth } from "../../contexts/AuthContext";
 
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { login, isAuthenticated, isAdmin } = useAuth();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -13,52 +14,51 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const successMessage = location.state?.successMessage;
 
+  // Redirect jika sudah login
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const userString = localStorage.getItem("user");
-
-    if (token && userString) {
-      const user = JSON.parse(userString);
-      if (user.role === "admin") {
+    if (isAuthenticated()) {
+      if (isAdmin()) {
         navigate("/admin", { replace: true });
       } else {
-        // Arahkan customer ke halaman utama publik
         navigate("/", { replace: true });
       }
     }
-  }, [navigate]);
+  }, [navigate, isAuthenticated, isAdmin]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
     setIsLoading(true);
+
     try {
-      const data = await login(formData);
-      if (data.access_token && data.user) {
-        localStorage.setItem("token", data.access_token);
-        localStorage.setItem("user", JSON.stringify(data.user));
+      const result = await login(formData);
+
+      if (result.success) {
         const from = location.state?.from?.pathname || "/";
-        if (data.user.role === "admin") {
-          // Jika admin, arahkan ke halaman admin yang dituju atau default ke /admin
+
+        // Redirect berdasarkan role
+        if (
+          result.user.role === "admin" ||
+          result.user.role === "administrator"
+        ) {
           navigate(from.startsWith("/admin") ? from : "/admin", {
             replace: true,
           });
         } else {
-          // Jika customer, arahkan ke halaman yang dituju atau default ke /
-          navigate(from, { replace: true });
+          navigate(from.startsWith("/admin") ? "/" : from, { replace: true });
         }
-      } else {
-        setError("Login failed: No token received.");
       }
     } catch (err) {
       setError(
         err.response?.data?.message || "An error occurred during login."
       );
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   return (
